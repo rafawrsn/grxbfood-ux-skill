@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { getSupabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { Toast } from '@/components/ui/Toast';
 import { DemoPanel } from '@/components/demo/DemoPanel';
 import { ActiveOrdersPage, DemoDataErrorPage } from '@/pages/ActiveOrdersPage';
+import { SetupRequiredPage } from '@/pages/SetupRequiredPage';
 import { OrderDetailsPage } from '@/pages/OrderDetailsPage';
 import { RequestFormPage } from '@/pages/RequestFormPage';
 import { RequestReviewPage } from '@/pages/RequestReviewPage';
@@ -140,7 +141,7 @@ export default function App() {
   const handleReset = async () => {
     setDemoBusy(true);
     try {
-      const { error } = await supabase
+      const { error } = await getSupabase()
         .from('requests')
         .delete()
         .eq('order_id', SAMPLE_ORDER.id);
@@ -162,6 +163,10 @@ export default function App() {
 
   if (loadError && requests.length === 0 && !isLoading) {
     return <DemoDataErrorPage onRetry={refreshRequests} />;
+  }
+
+  if (!isSupabaseConfigured) {
+    return <SetupRequiredPage />;
   }
 
   return (

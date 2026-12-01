@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabaseClient';
+import { getSupabase } from '@/lib/supabaseClient';
 import type { OrderRequest, RequestStatus } from '@/types';
 
 export class SubmissionBlockedError extends Error {
@@ -9,7 +9,7 @@ export class SubmissionBlockedError extends Error {
 }
 
 export async function listRequests(orderId: string): Promise<OrderRequest[]> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('requests')
     .select('*')
     .eq('order_id', orderId)
@@ -22,7 +22,7 @@ export async function listRequests(orderId: string): Promise<OrderRequest[]> {
 }
 
 export async function getRequest(requestId: string): Promise<OrderRequest | null> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('requests')
     .select('*')
     .eq('id', requestId)
@@ -65,7 +65,7 @@ export async function submitRequest(
     );
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('requests')
     .insert({ order_id: orderId, message: message.trim() })
     .select()
@@ -86,7 +86,7 @@ export async function simulateRestaurantResponse(
   requestId: string,
   nextStatus: Exclude<RequestStatus, 'awaiting_response'>
 ): Promise<boolean> {
-  const { data, error } = await supabase
+  const { data, error } = await getSupabase()
     .from('requests')
     .update({ status: nextStatus, updated_at: new Date().toISOString() })
     .eq('id', requestId)
