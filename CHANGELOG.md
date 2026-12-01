@@ -49,9 +49,9 @@ ACCEPTANCE-CRITERIA-AND-AGENTS).
   documented as not a real GrabFood policy. Re-checked at final
   submission and when the form or review step is open (stale-form
   protection).
-- **Data persistence** — `requests` table in Supabase with Row Level
-  Security enabled and per-verb policies; submitted requests survive
-  page refresh and status stays consistent across all pages.
+- **Data persistence** — requests are stored in the browser's
+  localStorage (demo persistence); submitted requests survive page
+  refresh and status stays consistent across all pages.
 - **Design system implementation** — Inter typography, the documented
   color tokens (primary green, neutrals, semantic and status colors),
   8px spacing, radius and component specs (buttons, cards, status
@@ -61,10 +61,9 @@ ACCEPTANCE-CRITERIA-AND-AGENTS).
 ### Verified
 
 - Production build and type checking pass.
-- End-to-end data flow tested against the database: submit with initial
-  Awaiting Response status, single-shot simulated status transition,
-  and persistence after refresh.
-- Database security advisor reports no findings.
+- End-to-end data flow tested: submit with initial Awaiting Response
+  status, single-shot simulated status transition, and persistence
+  after refresh.
 
 ### Known Limitations
 
@@ -74,3 +73,6 @@ ACCEPTANCE-CRITERIA-AND-AGENTS).
   page; a dedicated full history page (FR-10, Could Have) is not built.
 - Restaurant responses and order data are simulated samples; no real
   GrabFood, merchant, or delivery integration exists.
+- Persistence uses the browser's localStorage: data survives refresh on
+  the same browser and device, but is not shared across devices and is
+  cleared if the browser's site data is deleted.

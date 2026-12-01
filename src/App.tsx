@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSupabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { Toast } from '@/components/ui/Toast';
 import { DemoPanel } from '@/components/demo/DemoPanel';
-import { ActiveOrdersPage, DemoDataErrorPage } from '@/pages/ActiveOrdersPage';
-import { SetupRequiredPage } from '@/pages/SetupRequiredPage';
+import { ActiveOrdersPage } from '@/pages/ActiveOrdersPage';
 import { OrderDetailsPage } from '@/pages/OrderDetailsPage';
 import { RequestFormPage } from '@/pages/RequestFormPage';
 import { RequestReviewPage } from '@/pages/RequestReviewPage';
@@ -12,6 +10,7 @@ import { RequestStatusPage } from '@/pages/RequestStatusPage';
 import { SAMPLE_ORDER } from '@/data/sampleOrder';
 import {
   listRequests,
+  resetRequests,
   simulateRestaurantResponse,
 } from '@/services/requestService';
 import type { DemoState, EligibilityOverride, OrderRequest } from '@/types';
@@ -50,32 +49,12 @@ function computeEligibility(placedAt: Date, override: EligibilityOverride): {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('orders');
-  const [requests, setRequests] = useState<OrderRequest[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [requests, setRequests] = useState<OrderRequest[]>(() => listRequests(SAMPLE_ORDER.id));
   const [draftMessage, setDraftMessage] = useState('');
   const [submittedRequest, setSubmittedRequest] = useState<OrderRequest | null>(null);
   const [viewedRequestId, setViewedRequestId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [demoBusy, setDemoBusy] = useState(false);
   const [demo, setDemo] = useState<DemoState>({ eligibility: 'auto' });
-
-  const refreshRequests = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(false);
-    try {
-      const data = await listRequests(SAMPLE_ORDER.id);
-      setRequests(data);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshRequests();
-  }, [refreshRequests]);
 
   // Re-check the sample eligibility rule every 15 seconds so a time-based
   // change is reflected while the customer is on a page.
@@ -114,60 +93,34 @@ export default function App() {
     }
   }, [screen, eligible]);
 
-  const handleSimulate = async (next: 'accepted' | 'unable_to_fulfill') => {
+  const handleSimulate = (next: 'accepted' | 'unable_to_fulfill') => {
     if (!activeRequest) return;
-    setDemoBusy(true);
-    try {
-      const applied = await simulateRestaurantResponse(activeRequest.id, next);
-      await refreshRequests();
-      setToast(
-        applied
-          ? {
-              type: 'success',
-              message: `Simulated restaurant response applied: ${next === 'accepted' ? 'Accepted' : 'Unable to Fulfill'}.`,
-            }
-          : {
-              type: 'info',
-              message: 'No change applied — the request is no longer Awaiting Response.',
-            }
-      );
-    } catch {
-      setToast({ type: 'error', message: 'The simulated response could not be applied. Please try again.' });
-    } finally {
-      setDemoBusy(false);
-    }
+    const applied = simulateRestaurantResponse(activeRequest.id, next);
+    setRequests(listRequests(SAMPLE_ORDER.id));
+    setToast(
+      applied
+        ? {
+            type: 'success',
+            message: `Simulated restaurant response applied: ${next === 'accepted' ? 'Accepted' : 'Unable to Fulfill'}.`,
+          }
+        : {
+            type: 'info',
+            message: 'No change applied — the request is no longer Awaiting Response.',
+          }
+    );
   };
 
-  const handleReset = async () => {
-    setDemoBusy(true);
-    try {
-      const { error } = await getSupabase()
-        .from('requests')
-        .delete()
-        .eq('order_id', SAMPLE_ORDER.id);
-      if (error) throw error;
-      setRequests([]);
-      setSubmittedRequest(null);
-      setViewedRequestId(null);
-      setDraftMessage('');
-      setToast({ type: 'info', message: 'Demo data reset. Requests for the sample order were deleted.' });
-    } catch {
-      setToast({ type: 'error', message: 'Reset failed. Please try again.' });
-    } finally {
-      setDemoBusy(false);
-    }
+  const handleReset = () => {
+    resetRequests();
+    setRequests([]);
+    setSubmittedRequest(null);
+    setViewedRequestId(null);
+    setDraftMessage('');
+    setToast({ type: 'info', message: 'Demo data reset. Requests for the sample order were deleted.' });
   };
 
   const waitingRequestId =
     activeRequest && activeRequest.status === 'awaiting_response' ? activeRequest.id : null;
-
-  if (loadError && requests.length === 0 && !isLoading) {
-    return <DemoDataErrorPage onRetry={refreshRequests} />;
-  }
-
-  if (!isSupabaseConfigured) {
-    return <SetupRequiredPage />;
-  }
 
   return (
     <div className="min-h-screen">
@@ -236,7 +189,7 @@ export default function App() {
               setSubmittedRequest(request);
               setViewedRequestId(request.id);
               setDraftMessage('');
-              setRequests((prev) => [...prev, request]);
+              setRequests(listRequests(SAMPLE_ORDER.id));
               setScreen('result');
               setToast({ type: 'success', message: 'Your request has been submitted.' });
             }}
@@ -272,7 +225,7 @@ export default function App() {
         <div className="mx-auto w-full max-w-[960px] px-4 py-6 sm:px-6 lg:px-8">
           <DemoPanel
             demo={demo}
-            busy={demoBusy || isLoading}
+            busy={false}
             canSimulateResponse={!!waitingRequestId}
             onEligibilityChange={(value) => setDemo((d) => ({ ...d, eligibility: value }))}
             onSimulateAccepted={() => handleSimulate('accepted')}

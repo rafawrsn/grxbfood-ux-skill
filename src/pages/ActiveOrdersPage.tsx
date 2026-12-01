@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCcw, UtensilsCrossed } from 'lucide-react';
+import { UtensilsCrossed } from 'lucide-react';
 import { PageHeader, PageShell } from '@/components/layout/PageShell';
 import { OrderSummaryCard } from '@/components/orders/OrderSummaryCard';
 import { Card } from '@/components/ui/Card';
@@ -33,32 +33,6 @@ export function ActiveOrdersPage({ order, onOpenOrder }: ActiveOrdersPageProps) 
           </div>
         </Card>
       )}
-    </PageShell>
-  );
-}
-
-interface EligibilityNoticeProps {
-  onRetry: () => void;
-}
-
-export function DemoDataErrorPage({ onRetry }: EligibilityNoticeProps) {
-  return (
-    <PageShell>
-      <PageHeader title="Something went wrong" />
-      <Card className="flex flex-col items-center gap-4 py-12 text-center">
-        <AlertTriangle size={32} className="text-danger" aria-hidden />
-        <p className="max-w-sm text-sm text-text-secondary">
-          Order details could not be loaded. Please try again.
-        </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
-        >
-          <RotateCcw size={16} aria-hidden />
-          Try again
-        </button>
-      </Card>
     </PageShell>
   );
 }

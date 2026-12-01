@@ -383,6 +383,8 @@ merchant systems is outside the MVP scope.
 -   Integration with GrabFood's official backend, database, or APIs.
 -   Real Grab account login and authentication.
 -   Payment processing, refunds, or transaction amount changes.
+-   Server-side data storage or an external database; requests persist
+    locally in the browser (localStorage) as demo persistence.
 -   Real-time two-way chat with restaurants.
 -   Actual push notifications or SMS.
 -   Operational integration with merchant and delivery partner
@@ -571,6 +573,9 @@ design decisions that are still assumptions.
 -   This website is a UX solution prototype, not an official Grab
     product or part of Grab's actual systems.
 -   Order information and restaurant responses use dummy data.
+-   Submitted requests are stored in the browser's localStorage as demo
+    persistence, not on a server; they survive page refresh on the same
+    browser but are not shared across devices.
 -   Request statuses and status transitions can be simulated without
     contacting a real restaurant.
 -   The request time limit is displayed as prototype information; actual
